@@ -1,0 +1,550 @@
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureDES | Advanced Symmetric Encryption Interface</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --primary: #a855f7;
+            --bg-page: #787a7d;
+            --bg-panel: #000000;
+            --input-bg: #111111;
+            --input-border: #222222;
+            --text-main: #ffffff;
+            --text-muted: #888888;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            display: flex;
+            min-height: 100vh;
+            /* Padding dihapus biar bener-bener mentok layar */
+        }
+
+        /* --- MAIN CONTAINER SPLIT LAYOUT (FULL SCREEN) --- */
+        .app-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100vh; /* Dibikin mentok atas-bawah */
+            background-color: var(--bg-panel);
+            overflow: hidden;
+            /* Border radius dan max-width dihapus biar full screen */
+        }
+
+        /* --- PANEL KIRI (GRADIENT CUSTOM IMG) --- */
+        .left-panel {
+            flex: 1;
+            background-color: #000;
+            padding: 60px 50px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid rgba(255,255,255,0.05);
+            position: relative;
+            overflow: hidden; 
+        }
+
+        /* SETTINGAN GAMBAR GRADIENT CUSTOM LU (TIDAK DIUBAH) */
+        .bg-gradient {
+            position: absolute;
+            top: -350px; 
+            left: 50%;
+            transform: translateX(-50%); 
+            width: 140%; 
+            z-index: 0; 
+            pointer-events: none; 
+        }
+
+        .brand, .info-container {
+            position: relative;
+            z-index: 1; 
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 40px;
+        }
+
+        .info-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .info-title {
+            text-align: center;
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+
+        .info-subtitle {
+            text-align: center;
+            color: #d8b4fe;
+            font-size: 0.95rem;
+            margin-bottom: 40px;
+            font-weight: 500;
+        }
+
+        /* --- FAQ ACCORDION STYLES --- */
+        .info-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 500px; 
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .info-list::-webkit-scrollbar { width: 6px; }
+        .info-list::-webkit-scrollbar-track { background: transparent; }
+        .info-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+        .accordion-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        .accordion-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(168, 85, 247, 0.3);
+        }
+
+        .accordion-btn {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            padding: 16px 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: inherit;
+        }
+
+        .accordion-btn i {
+            transition: transform 0.3s ease;
+            color: var(--primary);
+        }
+
+        .accordion-btn.active i {
+            transform: rotate(180deg);
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            color: #e2e8f0;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        .accordion-content p {
+            padding: 0 20px 20px 20px;
+        }
+
+        /* --- PANEL KANAN (FORM UI) --- */
+        .right-panel {
+            flex: 1.1;
+            background-color: var(--bg-panel);
+            padding: 60px 80px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto; /* Biar kalau layar kekecilan formnya bisa di-scroll */
+        }
+
+        .form-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .form-header h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .form-header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            background-color: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: #fff;
+            padding: 14px 16px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            transition: 0.3s;
+            resize: vertical;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: rgba(168, 85, 247, 0.05);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .segmented-control {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .segment-label {
+            flex: 1;
+            text-align: center;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            padding: 12px;
+            border-radius: 10px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .segment-label:hover {
+            border-color: #555;
+            color: #fff;
+        }
+
+        input[type="radio"] { display: none; }
+
+        input[type="radio"]:checked + .segment-label {
+            background: rgba(255,255,255,0.05);
+            border-color: #fff;
+            color: #fff;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin: 25px 0;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--input-border);
+        }
+        .divider::before { margin-right: 15px; }
+        .divider::after { margin-left: 15px; }
+
+        .btn-submit {
+            width: 100%;
+            background-color: #fff;
+            color: #000;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-submit:hover {
+            background-color: #e2e8f0;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            width: 100%;
+            background-color: transparent;
+            color: #fff;
+            border: 1px solid var(--input-border);
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(255,255,255,0.05);
+            border-color: #555;
+        }
+
+        #result {
+            font-family: 'Fira Code', monospace;
+            color: var(--primary);
+            background: #0a0a0a;
+            border-color: rgba(168, 85, 247, 0.3);
+        }
+
+        /* Responsif */
+        @media (max-width: 992px) {
+            .app-wrapper { flex-direction: column; height: auto; min-height: 100vh; }
+            .left-panel { padding: 40px 30px; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.05); }
+            .right-panel { padding: 40px 30px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    
+    <div class="left-panel">
+        <img src="img/bg-gradient.png" class="bg-gradient" alt="Background Gradient">
+        
+        <div class="brand">
+            <i data-lucide="shield"></i> SecureDES
+        </div>
+        
+        <div class="info-container">
+            <h1 class="info-title">Understanding DES</h1>
+            <p class="info-subtitle">Symmetric-Key Algorithm Workflow</p>
+            
+            <div class="info-list">
+                <div class="accordion-item">
+                    <button class="accordion-btn">Apa itu algoritma DES? <i data-lucide="chevron-down" size="18"></i></button>
+                    <div class="accordion-content">
+                        <p>DES merupakan algoritma kriptografi yang menggunakan kriptografi simetris, yaitu proses enkripsi dan dekripsi menggunakan kunci yang sama. Artinya pengirim dan penerima harus memiliki kunci rahasia yang sama agar pesan yang telah dienkripsi dapat dibuka kembali.</p>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <button class="accordion-btn">Bagaimana DES memproses data? <i data-lucide="chevron-down" size="18"></i></button>
+                    <div class="accordion-content">
+                        <p>DES bekerja sebagai block cipher, yaitu memproses data dalam bentuk blok tetap sebesar 64 bit. Setiap blok plaintext akan diubah menjadi ciphertext melalui beberapa proses transformasi sehingga isi pesan tidak dapat dibaca tanpa kunci.</p>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <button class="accordion-btn">Bagaimana struktur enkripsinya? <i data-lucide="chevron-down" size="18"></i></button>
+                    <div class="accordion-content">
+                        <p>Pada proses enkripsi, plaintext terlebih dahulu melalui initial permutation, kemudian dibagi menjadi dua bagian. Setelah itu data diproses melalui 16 ronde operasi yang melibatkan XOR, substitusi, dan permutasi menggunakan subkey hingga menghasilkan ciphertext.</p>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <button class="accordion-btn">Bagaimana proses dekripsinya? <i data-lucide="chevron-down" size="18"></i></button>
+                    <div class="accordion-content">
+                        <p>Setelah dienkripsi kita bisa mengembalikan chiphertext menjadi plaintext, dengan menggunakan proses deskripsi. Proses dekripsi pada DES pada dasarnya sama dengan proses enkripsi. Perbedaannya hanya pada urutan subkey yang digunakan secara terbalik.</p>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <button class="accordion-btn">Faktor keamanan pada DES? <i data-lucide="chevron-down" size="18"></i></button>
+                    <div class="accordion-content">
+                        <p>Penting untuk memahami faktor yang mempengaruhi keamanan DES, yaitu kunci dan ukuran blok. DES menggunakan block size 64 bit dan kunci efektif 56 bit. Keamanan DES bergantung sepenuhnya pada kerahasiaan kunci tersebut.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="form-header">
+            <h2>Encryption Interface</h2>
+            <p>Enter your payload data to encrypt or decrypt.</p>
+        </div>
+
+        <div class="form-group">
+            <label>Source Payload</label>
+            <textarea id="text" rows="3" placeholder="eg. Hello World or aBcDeFg..."></textarea>
+        </div>
+
+        <div class="grid-2 form-group">
+            <div>
+                <label>Secret Key</label>
+                <input type="text" id="key" placeholder="8-byte key">
+            </div>
+            <div>
+                <label>IV (Optional)</label>
+                <input type="text" id="iv" placeholder="For CBC Mode">
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div>
+                <label style="margin-bottom: 10px; display:block;">Cipher Mode</label>
+                <div class="segmented-control">
+                    <label style="flex:1; margin:0;">
+                        <input type="radio" name="mode" value="CBC" checked>
+                        <div class="segment-label">CBC</div>
+                    </label>
+                    <label style="flex:1; margin:0;">
+                        <input type="radio" name="mode" value="ECB">
+                        <div class="segment-label">ECB</div>
+                    </label>
+                </div>
+            </div>
+            <div>
+                <label style="margin-bottom: 10px; display:block;">Output Format</label>
+                <div class="segmented-control">
+                    <label style="flex:1; margin:0;">
+                        <input type="radio" name="format" value="base64" checked>
+                        <div class="segment-label">Base64</div>
+                    </label>
+                    <label style="flex:1; margin:0;">
+                        <input type="radio" name="format" value="hex">
+                        <div class="segment-label">HEX</div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="divider">Execute Action</div>
+
+        <button class="btn-submit" onclick="encrypt()">
+            <i data-lucide="lock" size="18"></i> Encrypt Payload
+        </button>
+        <button class="btn-secondary" onclick="decrypt()">
+            <i data-lucide="unlock" size="18"></i> Decrypt Cipher
+        </button>
+
+        <div class="form-group" style="margin-top: 25px;">
+            <label>Output Buffer</label>
+            <textarea id="result" rows="4" readonly placeholder="Result will appear here..."></textarea>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    lucide.createIcons();
+
+    // SCRIPT BUAT ACCORDION BUKA TUTUP
+    document.querySelectorAll('.accordion-btn').forEach(button => {
+        button.addEventListener('click', () => {
+            const content = button.nextElementSibling;
+            const isActive = button.classList.contains('active');
+
+            // Tutup semua accordion yang lain (opsional, hapus kalau mau bisa buka banyak sekaligus)
+            document.querySelectorAll('.accordion-btn').forEach(btn => {
+                btn.classList.remove('active');
+                btn.nextElementSibling.style.maxHeight = null;
+            });
+
+            // Toggle yang di-klik
+            if (!isActive) {
+                button.classList.add('active');
+                content.style.maxHeight = content.scrollHeight + "px";
+            }
+        });
+    });
+
+    // SCRIPT ENKRIPSI BAWAAN
+    function encrypt() {
+        let text = document.getElementById("text").value;
+        let key = document.getElementById("key").value;
+        let iv = document.getElementById("iv").value;
+        let mode = document.querySelector('input[name="mode"]:checked').value;
+        let format = document.querySelector('input[name="format"]:checked').value;
+
+        if(!key) { alert("Security Error: Secret Key required."); return; }
+
+        let keyUtf = CryptoJS.enc.Utf8.parse(key);
+        let options = { padding: CryptoJS.pad.Pkcs7 };
+
+        if(mode === "CBC") {
+            options.mode = CryptoJS.mode.CBC;
+            options.iv = CryptoJS.enc.Utf8.parse(iv || "12345678");
+        } else {
+            options.mode = CryptoJS.mode.ECB;
+        }
+
+        let encrypted = CryptoJS.DES.encrypt(text, keyUtf, options);
+        let output = (format === "hex") ? encrypted.ciphertext.toString() : encrypted.toString();
+        document.getElementById("result").value = output;
+    }
+
+    function decrypt() {
+        let text = document.getElementById("text").value;
+        let key = document.getElementById("key").value;
+        let iv = document.getElementById("iv").value;
+        let mode = document.querySelector('input[name="mode"]:checked').value;
+
+        if(!key) { alert("Security Error: Secret Key required."); return; }
+
+        let keyUtf = CryptoJS.enc.Utf8.parse(key);
+        let options = { padding: CryptoJS.pad.Pkcs7 };
+
+        if(mode === "CBC") {
+            options.mode = CryptoJS.mode.CBC;
+            options.iv = CryptoJS.enc.Utf8.parse(iv || "12345678");
+        } else {
+            options.mode = CryptoJS.mode.ECB;
+        }
+
+        try {
+            let decrypted = CryptoJS.DES.decrypt(text, keyUtf, options);
+            let result = decrypted.toString(CryptoJS.enc.Utf8);
+            if(!result) throw new Error();
+            document.getElementById("result").value = result;
+        } catch(e) {
+            alert("Decryption Failed: Invalid key or corrupted buffer.");
+        }
+    }
+</script>
+
+</body>
+</html>
